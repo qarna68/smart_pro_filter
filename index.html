@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Smart Channels" />
+  <title>SMART CHANNELS PRO — فلتر M3U ورفع Gist</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1f2937;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #06b6d4;
+      --primary-hover: #0891b2;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #0f172a, #164e63);
+      border: 1px solid #0e7490;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      color: #67e8f9;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #38bdf8;
+      margin: 0 0 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    textarea {
+      min-height: 86px;
+      resize: vertical;
+      direction: ltr;
+      text-align: left;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+    }
+
+    .file-box {
+      border: 1.5px dashed #0284c7;
+      background: rgba(14, 116, 144, 0.12);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .file-meta {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #090d16;
+      border: 1px solid #1e293b;
+      font-size: 0.85rem;
+      color: #bae6fd;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .check-item input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #042f2e;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-box strong {
+      font-size: 1.15rem;
+      color: #38bdf8;
+    }
+
+    .preview-list {
+      max-height: 190px;
+      overflow-y: auto;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+    }
+
+    .preview-list div {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .status.info {
+      display: block;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid #0891b2;
+      color: #67e8f9;
+    }
+
+    .status.ok {
+      display: block;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid #059669;
+      color: #6ee7b7;
+    }
+
+    .status.err {
+      display: block;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid #dc2626;
+      color: #fca5a5;
+    }
+
+    .raw-box {
+      margin-top: 12px;
+      background: #090d16;
+      border: 1px solid #059669;
+      border-radius: 10px;
+      padding: 10px;
+      display: none;
+    }
+
+    .raw-url {
+      direction: ltr;
+      text-align: left;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: #6ee7b7;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>SMART CHANNELS PRO</h1>
+      <p>فلترة سريعة لقوائم M3U محلياً + تصدير ورفع مباشر إلى GitHub Gist</p>
+    </div>
+
+    <!-- 1. مصدر القائمة -->
+    <div class="card">
+      <div class="card-title">1) اختيار ملف M3U أو لصق محتوى صغير</div>
+      <div class="file-box">
+        <label for="m3uFile">اختر ملف M3U مباشرة من تطبيق الملفات (بدون حشو مربع النص)</label>
+        <input type="file" id="m3uFile" accept=".m3u,.m3u8,text/plain" />
+        <div class="file-meta" id="fileMeta"></div>
+      </div>
+
+      <label for="m3uInput">أو ألصق نص M3U صغيراً هنا (يُستخدم فقط إذا لم تختر ملفاً):</label>
+      <textarea id="m3uInput" placeholder="#EXTM3U&#10;#EXTINF:-1,beIN SPORTS 1&#10;http://..."></textarea>
+    </div>
+
+    <!-- 2. إعدادات الفلترة -->
+    <div class="card">
+      <div class="card-title">2) إعدادات التصفية الذكية</div>
+      <div class="row">
+        <div>
+          <label for="filterMode">وضع التصفية</label>
+          <select id="filterMode">
+            <option value="1" selected>الرياضة + القنوات العربية (الأكثر توازناً)</option>
+            <option value="2">القنوات الرياضية فقط</option>
+            <option value="3">القنوات العربية فقط</option>
+            <option value="4">كلمات بحث مخصصة فقط</option>
+            <option value="0">الاحتفاظ بالكل (تنظيف وتكرار فقط)</option>
+          </select>
+        </div>
+        <div>
+          <label for="customKeywords">كلمات إضافية أو مخصصة (مفصولة بفاصلة)</label>
+          <input type="text" id="customKeywords" placeholder="مثال: bein, ssc, ثمانية, mbc, الكأس" />
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check-item">
+          <input type="checkbox" id="excludeNoise" checked />
+          استبعاد القنوات غير المرغوبة وقنوات US و CA
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="dedupeUrls" checked />
+          إزالة الروابط المكررة
+        </label>
+      </div>
+
+      <button class="btn btn-primary" id="runFilterBtn">تصفية القائمة الآن</button>
+      <div id="filterStatus" class="status"></div>
+    </div>
+
+    <!-- 3. النتائج والتصدير -->
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="card-title">3) ملخص التصفية والتصدير</div>
+      <div class="stats">
+        <div class="stat-box"><span>الأصلية</span><strong id="statTotal">0</strong></div>
+        <div class="stat-box"><span>المحتفظ بها</span><strong id="statKept">0</strong></div>
+        <div class="stat-box"><span>تم توفيرها</span><strong id="statSaved">0</strong></div>
+      </div>
+
+      <label>معاينة أول 40 قناة مطابقة:</label>
+      <div class="preview-list" id="previewList"></div>
+
+      <div class="row" style="margin-top:10px;">
+        <button class="btn btn-secondary" id="downloadBtn">حفظ ملف M3U المفلتر</button>
+        <button class="btn btn-secondary" id="copyM3uBtn">نسخ محتوى M3U</button>
+      </div>
+    </div>
+
+    <!-- 4. الرفع إلى GitHub Gist -->
+    <div class="card" id="gistCard" style="display:none;">
+      <div class="card-title">4) الرفع إلى GitHub Gist واستخراج رابط Raw</div>
+      <div class="row">
+        <div>
+          <label for="gistFilename">اسم الملف في Gist</label>
+          <input type="text" id="gistFilename" value="filtered_channels.m3u" />
+        </div>
+        <div>
+          <label for="gistVisibility">الخصوصية</label>
+          <select id="gistVisibility">
+            <option value="false" selected>خاص (Secret Gist — موصى به)</option>
+            <option value="true">عام (Public Gist)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label for="ghToken">GitHub Personal Access Token (بصلاحية gist فقط — لا يتم حفظه)</label>
+        <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+      </div>
+
+      <button class="btn btn-success" id="uploadGistBtn">رفع إلى GitHub Gist واستخراج رابط Raw</button>
+      <div id="gistStatus" class="status"></div>
+
+      <div class="raw-box" id="rawBox">
+        <label style="color:#6ee7b7; margin-bottom:4px;">رابط Raw المباشر للمشغلات:</label>
+        <div class="raw-url" id="rawUrlText"></div>
+        <button class="btn btn-primary" id="copyRawBtn" style="margin-top:4px;">نسخ رابط Raw</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADULT_TERMS = new Set([
+      "xxx", "adult", "porn", "nsfw", "erotic", "18+", "+18", "sex", "playboy",
+      "brazzers", "redlight", "penthouse", "hustler", "private hd", "dorcel",
+      "إباحي", "اباحي", "للكبار"
+    ]);
+
+    const SPORTS_TERMS = new Set([
+      "sport", "sports", "bein", "ssc", "alkass", "kass", "abu dhabi sport",
+      "dubai sport", "sharjah sport", "bahrain sport", "kuwait sport", "oman sport",
+      "iraqi sport", "jordan sport", "dazn", "sky sport", "bt sport", "tnt sport",
+      "espn", "fox sport", "nbc sport", "premier league", "la liga", "serie a",
+      "bundesliga", "champions league", "uefa", "fifa", "ufc", "wwe", "tennis",
+      "golf", "formula", "motogp", "nba", "nfl", "mlb", "nhl", "arena sport",
+      "supersport", "setanta", "canal+", "canal 11", "match", "كورة", "كرة",
+      "رياضة", "الرياضية", "رياضية", "بي إن", "بي ان", "الكأس", "الكاس",
+      "أبوظبي الرياضية", "ابوظبي الرياضية", "دبي الرياضية", "الشارقة الرياضية",
+      "عمان الرياضية", "العراقية الرياضية", "الأردنية الرياضية", "ثمانية", "شاشا", "stc sport", "alwan sport"
+    ]);
+
+    const ARABIC_TERMS = new Set([
+      "ar", "arab", "arabic", "عربي", "عربية", "mbc", "rotana", "al arabiya",
+      "alarabiya", "al jazeera", "aljazeera", "sky news arabia", "osc", "osn",
+      "art", "iqraa", "alaraby", "al majd", "majd", "dmc", "cbc", "on tv",
+      "egypt", "saudi", "ksa", "uae", "qatar", "kuwait", "bahrain", "oman",
+      "jordan", "lebanon", "iraq", "morocco", "algeria", "tunisia", "libya",
+      "yemen", "palestine", "syria", "sudan", "مصر", "السعودية", "الإمارات",
+      "الامارات", "قطر", "الكويت", "البحرين", "عمان", "الأردن", "الاردن",
+      "لبنان", "العراق", "المغرب", "الجزائر", "تونس", "ليبيا", "اليمن",
+      "فلسطين", "سوريا", "السودان", "قرآن", "قران", "مكة", "المدينة", "شاهد"
+    ]);
+
+    const EXCLUDED_REGION_REGEX = [
+      /\bUS\b/i, /\bUSA\b/i, /\[US\]/i, /\(US\)/i, /US\s*[-:|/]/i, /[-:|/]\s*US\b/i,
+      /\bCA\b/i, /\bCAN\b/i, /CANADA/i, /\[CA\]/i, /\(CA\)/i, /CA\s*[-:|/]/i, /[-:|/]\s*CA\b/i
+    ];
+
+    let parsedSource = null; // { header, entries }
+    let filteredM3uOutput = "";
+    let latestRawUrl = "";
+
+    function setStatus(el, msg, type) {
+      el.className = "status " + type;
+      el.textContent = msg;
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function parseM3U(rawText) {
+      const normalized = rawText.charCodeAt(0) === 0xFEFF ? rawText.slice(1) : rawText;
+      const lines = normalized.replace(/\r/g, "").split("\n");
+      let header = "";
+      const entries = [];
+      let pending = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        if (!header) {
+          if (!line.startsWith("#EXTM3U")) {
+            throw new Error("المحتوى ليس قائمة M3U صالحة (يجب أن يبدأ بـ #EXTM3U).");
+          }
+          header = line;
+          continue;
+        }
+
+        if (line.startsWith("#EXTINF")) {
+          pending = line;
+        } else if (line.startsWith("#")) {
+          continue;
+        } else if (pending) {
+          entries.push({ info: pending, url: line });
+          pending = null;
+        }
+      }
+
+      if (!header) {
+        throw new Error("الملف أو المحتوى فارغ أو غير صالح.");
+      }
+
+      return { header, entries };
+    }
+
+    document.getElementById("m3uFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      const statusEl = document.getElementById("filterStatus");
+      const metaEl = document.getElementById("fileMeta");
+      if (!file) return;
+
+      metaEl.style.display = "block";
+      metaEl.textContent = `جاري قراءة ${file.name} (${formatSize(file.size)})...`;
+      setStatus(statusEl, "جاري تحليل الملف في الذاكرة...", "info");
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          parsedSource = parseM3U(reader.result);
+          const baseName = file.name.replace(/\.[^.]+$/, "") + "_filtered.m3u";
+          document.getElementById("gistFilename").value = baseName;
+          metaEl.textContent = `الملف: ${file.name} | الحجم: ${formatSize(file.size)} | القنوات: ${parsedSource.entries.length}`;
+          setStatus(statusEl, `تم تحميل ${parsedSource.entries.length} قناة بنجاح. اختر وضع التصفية واضغط "تصفية القائمة الآن".`, "ok");
+        } catch (err) {
+          parsedSource = null;
+          metaEl.textContent = `تعذر تحليل الملف: ${err.message}`;
+          setStatus(statusEl, err.message, "err");
+        }
+      };
+      reader.onerror = () => {
+        parsedSource = null;
+        setStatus(statusEl, "تعذر قراءة الملف من الجهاز.", "err");
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    function includesAnyFromSet(textLower, termSet) {
+      for (const term of termSet) {
+        if (textLower.includes(term)) return true;
+      }
+      return false;
+    }
+
+    function isNoiseChannel(info, infoLower) {
+      if (includesAnyFromSet(infoLower, ADULT_TERMS)) return true;
+      for (let i = 0; i < EXCLUDED_REGION_REGEX.length; i++) {
+        if (EXCLUDED_REGION_REGEX[i].test(info)) return true;
+      }
+      return false;
+    }
+
+    function extractChannelTitle(extinf) {
+      const idx = extinf.lastIndexOf(",");
+      return idx !== -1 ? extinf.slice(idx + 1).trim() : extinf;
+    }
+
+    document.getElementById("runFilterBtn").addEventListener("click", () => {
+      const statusEl = document.getElementById("filterStatus");
+      try {
+        let sourceData = parsedSource;
+        if (!sourceData) {
+          const pasted = document.getElementById("m3uInput").value.trim();
+          if (!pasted) {
+            throw new Error("اختر ملف M3U أولاً أو ألصق محتوى M3U صغيراً.");
+          }
+          sourceData = parseM3U(pasted);
+        }
+
+        const { header, entries } = sourceData;
+        if (!entries.length) {
+          throw new Error("لم يتم العثور على قنوات داخل القائمة.");
+        }
+
+        const mode = document.getElementById("filterMode").value;
+        const excludeNoise = document.getElementById("excludeNoise").checked;
+        const dedupeUrls = document.getElementById("dedupeUrls").checked;
+        const customRaw = document.getElementById("customKeywords").value.trim();
+        const customSet = new Set(
+          customRaw
+            ? customRaw.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)
+            : []
+        );
+
+        const combinedAll = new Set([...SPORTS_TERMS, ...ARABIC_TERMS, ...customSet]);
+        const sportsOnly = new Set([...SPORTS_TERMS, ...customSet]);
+        const arabicOnly = new Set([...ARABIC_TERMS, ...customSet]);
+
+        const seenUrls = dedupeUrls ? new Set() : null;
+        const kept = [];
+
+        for (let i = 0; i < entries.length; i++) {
+          const item = entries[i];
+          const infoLower = item.info.toLowerCase();
+
+          if (mode !== "0" && excludeNoise && isNoiseChannel(item.info, infoLower)) {
+            continue;
+          }
+
+          if (mode === "1") {
+            if (!includesAnyFromSet(infoLower, combinedAll)) continue;
+          } else if (mode === "2") {
+            if (!includesAnyFromSet(infoLower, sportsOnly)) continue;
+          } else if (mode === "3") {
+            if (!includesAnyFromSet(infoLower, arabicOnly)) continue;
+          } else if (mode === "4") {
+            if (!customSet.size) {
+              throw new Error("أدخل كلمة بحث واحدة على الأقل في حقل الكلمات المخصصة.");
+            }
+            if (!includesAnyFromSet(infoLower, customSet)) continue;
+          }
+
+          if (seenUrls) {
+            if (seenUrls.has(item.url)) continue;
+            seenUrls.add(item.url);
+          }
+
+          kept.push(item);
+        }
+
+        if (!kept.length) {
+          throw new Error("لا توجد قنوات مطابقة لخيارات التصفية المحددة.");
+        }
+
+        const outLines = [header];
+        for (let i = 0; i < kept.length; i++) {
+          outLines.push(kept[i].info, kept[i].url);
+        }
+        filteredM3uOutput = outLines.join("\n") + "\n";
+
+        document.getElementById("statTotal").textContent = entries.length;
+        document.getElementById("statKept").textContent = kept.length;
+        document.getElementById("statSaved").textContent = Math.max(0, entries.length - kept.length);
+
+        const previewEl = document.getElementById("previewList");
+        const frag = document.createDocumentFragment();
+        const limit = Math.min(40, kept.length);
+        for (let i = 0; i < limit; i++) {
+          const div = document.createElement("div");
+          div.textContent = `${i + 1}. ${extractChannelTitle(kept[i].info)}`;
+          frag.appendChild(div);
+        }
+        previewEl.innerHTML = "";
+        previewEl.appendChild(frag);
+
+        document.getElementById("resultCard").style.display = "block";
+        document.getElementById("gistCard").style.display = "block";
+        setStatus(statusEl, `تمت التصفية بنجاح: تم الاحتفاظ بـ ${kept.length} قناة من أصل ${entries.length}.`, "ok");
+      } catch (err) {
+        setStatus(statusEl, err.message, "err");
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      if (!filteredM3uOutput) return;
+      const filename = (document.getElementById("gistFilename").value.trim() || "filtered_channels.m3u");
+      const blob = new Blob([filteredM3uOutput], { type: "audio/x-mpegurl;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename.endsWith(".m3u") ? filename : filename + ".m3u";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("copyM3uBtn").addEventListener("click", async () => {
+      if (!filteredM3uOutput) return;
+      await navigator.clipboard.writeText(filteredM3uOutput);
+      setStatus(document.getElementById("filterStatus"), "تم نسخ محتوى M3U إلى الحافظة.", "ok");
+    });
+
+    document.getElementById("uploadGistBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("gistStatus");
+      const rawBox = document.getElementById("rawBox");
+      rawBox.style.display = "none";
+
+      if (!filteredM3uOutput) {
+        setStatus(statusEl, "قم بتصفية القائمة أولاً قبل الرفع.", "err");
+        return;
+      }
+
+      const token = document.getElementById("ghToken").value.trim();
+      if (!token) {
+        setStatus(statusEl, "أدخل رمز GitHub Token بصلاحية gist أولاً.", "err");
+        return;
+      }
+
+      let filename = document.getElementById("gistFilename").value.trim() || "filtered_channels.m3u";
+      if (!filename.endsWith(".m3u")) filename += ".m3u";
+      const isPublic = document.getElementById("gistVisibility").value === "true";
+
+      setStatus(statusEl, "جاري رفع القائمة إلى GitHub Gist...", "info");
+      try {
+        const res = await fetch("https://api.github.com/gists", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            description: "Smart Channels Pro Filtered Playlist",
+            public: isPublic,
+            files: {
+              [filename]: { content: filteredM3uOutput }
+            }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || ("HTTP " + res.status));
+        }
+
+        const filesObj = data.files || {};
+        const fileEntry = filesObj[filename] || Object.values(filesObj)[0] || {};
+        latestRawUrl = fileEntry.raw_url || "";
+
+        setStatus(statusEl, "تم الرفع إلى GitHub Gist بنجاح.", "ok");
+        if (latestRawUrl) {
+          document.getElementById("rawUrlText").textContent = latestRawUrl;
+          rawBox.style.display = "block";
+        }
+      } catch (err) {
+        setStatus(statusEl, "فشل الرفع إلى Gist: " + err.message, "err");
+      }
+    });
+
+    document.getElementById("copyRawBtn").addEventListener("click", async () => {
+      if (!latestRawUrl) return;
+      await navigator.clipboard.writeText(latestRawUrl);
+      setStatus(document.getElementById("gistStatus"), "تم نسخ رابط Raw إلى الحافظة بنجاح!", "ok");
+    });
+  </script>
+</body>
+</html>
