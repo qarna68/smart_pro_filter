@@ -333,11 +333,19 @@
         </div>
         <div>
           <label for="customKeywords">كلمات إضافية أو مخصصة (مفصولة بفاصلة)</label>
-          <input type="text" id="customKeywords" placeholder="مثال: bein, ssc, ثمانية, mbc, الكأس" />
+          <input type="text" id="customKeywords" placeholder="مثال: bein, ssc, thmanyah, stc, shahid" />
         </div>
       </div>
 
       <div class="checks">
+        <label class="check-item">
+          <input type="checkbox" id="includeBrSport" checked />
+          رياضة البرازيل (BR)
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="includePtSport" checked />
+          رياضة البرتغال (PT)
+        </label>
         <label class="check-item">
           <input type="checkbox" id="excludeNoise" checked />
           استبعاد القنوات غير المرغوبة وقنوات US و CA
@@ -420,7 +428,8 @@
       "supersport", "setanta", "canal+", "canal 11", "match", "كورة", "كرة",
       "رياضة", "الرياضية", "رياضية", "بي إن", "بي ان", "الكأس", "الكاس",
       "أبوظبي الرياضية", "ابوظبي الرياضية", "دبي الرياضية", "الشارقة الرياضية",
-      "عمان الرياضية", "العراقية الرياضية", "الأردنية الرياضية", "ثمانية", "شاشا", "stc sport", "alwan sport"
+      "عمان الرياضية", "العراقية الرياضية", "الأردنية الرياضية",
+      "ثمانية", "thmanyah", "شاشا", "stc sport", "stc", "alwan sport"
     ]);
 
     const ARABIC_TERMS = new Set([
@@ -432,15 +441,26 @@
       "yemen", "palestine", "syria", "sudan", "مصر", "السعودية", "الإمارات",
       "الامارات", "قطر", "الكويت", "البحرين", "عمان", "الأردن", "الاردن",
       "لبنان", "العراق", "المغرب", "الجزائر", "تونس", "ليبيا", "اليمن",
-      "فلسطين", "سوريا", "السودان", "قرآن", "قران", "مكة", "المدينة", "شاهد"
+      "فلسطين", "سوريا", "السودان", "قرآن", "قران", "مكة", "المدينة",
+      "شاهد", "shahid", "ثمانية", "thmanyah", "stc"
     ]);
+
+    const BR_SPORT_REGEX = [
+      /(?:^|[\s[\]()|:-])BR(?=$|[\s[\]()|:-])/i,
+      /\bBRAZIL\b/i, /\bBRASILEIRAO\b/i, /\bSPORTV\b/i, /\bPREMIERE\s*BR\b/i
+    ];
+
+    const PT_SPORT_REGEX = [
+      /(?:^|[\s[\]()|:-])PT(?=$|[\s[\]()|:-])/i,
+      /\bPORTUGAL\b/i, /\bSPORT\s*TV\b/i, /\bSPORTV\s*PT\b/i, /\bLIGA\s*PORTUGAL\b/i
+    ];
 
     const EXCLUDED_REGION_REGEX = [
       /\bUS\b/i, /\bUSA\b/i, /\[US\]/i, /\(US\)/i, /US\s*[-:|/]/i, /[-:|/]\s*US\b/i,
       /\bCA\b/i, /\bCAN\b/i, /CANADA/i, /\[CA\]/i, /\(CA\)/i, /CA\s*[-:|/]/i, /[-:|/]\s*CA\b/i
     ];
 
-    let parsedSource = null; // { header, entries }
+    let parsedSource = null;
     let filteredM3uOutput = "";
     let latestRawUrl = "";
 
@@ -529,11 +549,16 @@
       return false;
     }
 
+    function matchesAnyRegex(text, regexList) {
+      for (let i = 0; i < regexList.length; i++) {
+        if (regexList[i].test(text)) return true;
+      }
+      return false;
+    }
+
     function isNoiseChannel(info, infoLower) {
       if (includesAnyFromSet(infoLower, ADULT_TERMS)) return true;
-      for (let i = 0; i < EXCLUDED_REGION_REGEX.length; i++) {
-        if (EXCLUDED_REGION_REGEX[i].test(info)) return true;
-      }
+      if (matchesAnyRegex(info, EXCLUDED_REGION_REGEX)) return true;
       return false;
     }
 
@@ -560,6 +585,8 @@
         }
 
         const mode = document.getElementById("filterMode").value;
+        const includeBrSport = document.getElementById("includeBrSport").checked;
+        const includePtSport = document.getElementById("includePtSport").checked;
         const excludeNoise = document.getElementById("excludeNoise").checked;
         const dedupeUrls = document.getElementById("dedupeUrls").checked;
         const customRaw = document.getElementById("customKeywords").value.trim();
@@ -584,17 +611,20 @@
             continue;
           }
 
+          const matchesBr = includeBrSport && matchesAnyRegex(item.info, BR_SPORT_REGEX);
+          const matchesPt = includePtSport && matchesAnyRegex(item.info, PT_SPORT_REGEX);
+
           if (mode === "1") {
-            if (!includesAnyFromSet(infoLower, combinedAll)) continue;
+            if (!includesAnyFromSet(infoLower, combinedAll) && !matchesBr && !matchesPt) continue;
           } else if (mode === "2") {
-            if (!includesAnyFromSet(infoLower, sportsOnly)) continue;
+            if (!includesAnyFromSet(infoLower, sportsOnly) && !matchesBr && !matchesPt) continue;
           } else if (mode === "3") {
-            if (!includesAnyFromSet(infoLower, arabicOnly)) continue;
+            if (!includesAnyFromSet(infoLower, arabicOnly) && !matchesBr && !matchesPt) continue;
           } else if (mode === "4") {
-            if (!customSet.size) {
-              throw new Error("أدخل كلمة بحث واحدة على الأقل في حقل الكلمات المخصصة.");
+            if (!customSet.size && !matchesBr && !matchesPt) {
+              throw new Error("أدخل كلمة بحث أو فعّل خيار رياضة BR أو PT.");
             }
-            if (!includesAnyFromSet(infoLower, customSet)) continue;
+            if ((customSet.size && !includesAnyFromSet(infoLower, customSet)) && !matchesBr && !matchesPt) continue;
           }
 
           if (seenUrls) {
