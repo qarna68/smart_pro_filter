@@ -324,7 +324,8 @@
         <div>
           <label for="filterMode">وضع التصفية</label>
           <select id="filterMode">
-            <option value="1" selected>الرياضة + القنوات العربية (الأكثر توازناً)</option>
+            <option value="5" selected>رياضة عربية فقط + BR وPT + ثمانية وstc وشاهد</option>
+            <option value="1">الرياضة + القنوات العربية (الأكثر توازناً)</option>
             <option value="2">القنوات الرياضية فقط</option>
             <option value="3">القنوات العربية فقط</option>
             <option value="4">كلمات بحث مخصصة فقط</option>
@@ -338,14 +339,6 @@
       </div>
 
       <div class="checks">
-        <label class="check-item">
-          <input type="checkbox" id="includeBrSport" checked />
-          رياضة البرازيل (BR)
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="includePtSport" checked />
-          رياضة البرتغال (PT)
-        </label>
         <label class="check-item">
           <input type="checkbox" id="excludeNoise" checked />
           استبعاد القنوات غير المرغوبة وقنوات US و CA
@@ -418,18 +411,36 @@
       "إباحي", "اباحي", "للكبار"
     ]);
 
+    const ARABIC_SPORT_TERMS = new Set([
+      "رياضة", "الرياضية", "رياضية", "كورة", "كرة",
+      "بي إن سبورت", "بي ان سبورت", "bein sport", "bein sports",
+      "ssc", "الكأس", "الكاس", "alkass", "kass",
+      "أبوظبي الرياضية", "ابوظبي الرياضية", "abu dhabi sport", "abu dhabi sports", "ad sport", "ad sports",
+      "دبي الرياضية", "dubai sport", "dubai sports",
+      "الشارقة الرياضية", "sharjah sport", "sharjah sports",
+      "عمان الرياضية", "oman sport", "oman sports",
+      "العراقية الرياضية", "iraqi sport", "iraqi sports",
+      "الأردنية الرياضية", "jordan sport", "jordan sports",
+      "البحرين الرياضية", "bahrain sport", "bahrain sports",
+      "الكويت الرياضية", "kuwait sport", "kuwait sports",
+      "شاشا", "shasha sport", "shasha sports",
+      "alwan sport", "alwan sports", "alwan sporr"
+    ]);
+
+    const PRIORITY_BRAND_TERMS = new Set([
+      "ثمانية", "thmanyah",
+      "stc", "stc sport", "stc sports",
+      "شاهد", "shahid"
+    ]);
+
     const SPORTS_TERMS = new Set([
-      "sport", "sports", "bein", "ssc", "alkass", "kass", "abu dhabi sport",
-      "dubai sport", "sharjah sport", "bahrain sport", "kuwait sport", "oman sport",
-      "iraqi sport", "jordan sport", "dazn", "sky sport", "bt sport", "tnt sport",
+      ...ARABIC_SPORT_TERMS,
+      ...PRIORITY_BRAND_TERMS,
+      "sport", "sports", "bein", "dazn", "sky sport", "bt sport", "tnt sport",
       "espn", "fox sport", "nbc sport", "premier league", "la liga", "serie a",
       "bundesliga", "champions league", "uefa", "fifa", "ufc", "wwe", "tennis",
       "golf", "formula", "motogp", "nba", "nfl", "mlb", "nhl", "arena sport",
-      "supersport", "setanta", "canal+", "canal 11", "match", "كورة", "كرة",
-      "رياضة", "الرياضية", "رياضية", "بي إن", "بي ان", "الكأس", "الكاس",
-      "أبوظبي الرياضية", "ابوظبي الرياضية", "دبي الرياضية", "الشارقة الرياضية",
-      "عمان الرياضية", "العراقية الرياضية", "الأردنية الرياضية",
-      "ثمانية", "thmanyah", "شاشا", "stc sport", "stc", "alwan sport"
+      "supersport", "setanta", "canal+", "canal 11", "match"
     ]);
 
     const ARABIC_TERMS = new Set([
@@ -442,7 +453,7 @@
       "الامارات", "قطر", "الكويت", "البحرين", "عمان", "الأردن", "الاردن",
       "لبنان", "العراق", "المغرب", "الجزائر", "تونس", "ليبيا", "اليمن",
       "فلسطين", "سوريا", "السودان", "قرآن", "قران", "مكة", "المدينة",
-      "شاهد", "shahid", "ثمانية", "thmanyah", "stc"
+      ...PRIORITY_BRAND_TERMS
     ]);
 
     const BR_SPORT_REGEX = [
@@ -585,8 +596,6 @@
         }
 
         const mode = document.getElementById("filterMode").value;
-        const includeBrSport = document.getElementById("includeBrSport").checked;
-        const includePtSport = document.getElementById("includePtSport").checked;
         const excludeNoise = document.getElementById("excludeNoise").checked;
         const dedupeUrls = document.getElementById("dedupeUrls").checked;
         const customRaw = document.getElementById("customKeywords").value.trim();
@@ -596,6 +605,11 @@
             : []
         );
 
+        const targetedArabicSportBrands = new Set([
+          ...ARABIC_SPORT_TERMS,
+          ...PRIORITY_BRAND_TERMS,
+          ...customSet
+        ]);
         const combinedAll = new Set([...SPORTS_TERMS, ...ARABIC_TERMS, ...customSet]);
         const sportsOnly = new Set([...SPORTS_TERMS, ...customSet]);
         const arabicOnly = new Set([...ARABIC_TERMS, ...customSet]);
@@ -611,20 +625,23 @@
             continue;
           }
 
-          const matchesBr = includeBrSport && matchesAnyRegex(item.info, BR_SPORT_REGEX);
-          const matchesPt = includePtSport && matchesAnyRegex(item.info, PT_SPORT_REGEX);
-
-          if (mode === "1") {
-            if (!includesAnyFromSet(infoLower, combinedAll) && !matchesBr && !matchesPt) continue;
+          if (mode === "5") {
+            const isTargeted =
+              includesAnyFromSet(infoLower, targetedArabicSportBrands) ||
+              matchesAnyRegex(item.info, BR_SPORT_REGEX) ||
+              matchesAnyRegex(item.info, PT_SPORT_REGEX);
+            if (!isTargeted) continue;
+          } else if (mode === "1") {
+            if (!includesAnyFromSet(infoLower, combinedAll)) continue;
           } else if (mode === "2") {
-            if (!includesAnyFromSet(infoLower, sportsOnly) && !matchesBr && !matchesPt) continue;
+            if (!includesAnyFromSet(infoLower, sportsOnly)) continue;
           } else if (mode === "3") {
-            if (!includesAnyFromSet(infoLower, arabicOnly) && !matchesBr && !matchesPt) continue;
+            if (!includesAnyFromSet(infoLower, arabicOnly)) continue;
           } else if (mode === "4") {
-            if (!customSet.size && !matchesBr && !matchesPt) {
-              throw new Error("أدخل كلمة بحث أو فعّل خيار رياضة BR أو PT.");
+            if (!customSet.size) {
+              throw new Error("أدخل كلمة بحث واحدة على الأقل في حقل الكلمات المخصصة.");
             }
-            if ((customSet.size && !includesAnyFromSet(infoLower, customSet)) && !matchesBr && !matchesPt) continue;
+            if (!includesAnyFromSet(infoLower, customSet)) continue;
           }
 
           if (seenUrls) {
