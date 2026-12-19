@@ -136,6 +136,17 @@
       color: #bae6fd;
     }
 
+    .exp-badge {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid #059669;
+      color: #6ee7b7;
+      font-size: 0.86rem;
+    }
+
     .row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -311,6 +322,7 @@
         <label for="m3uFile">اختر ملف M3U مباشرة من تطبيق الملفات (بدون حشو مربع النص)</label>
         <input type="file" id="m3uFile" accept=".m3u,.m3u8,text/plain" />
         <div class="file-meta" id="fileMeta"></div>
+        <div class="exp-badge" id="expBadge"></div>
       </div>
 
       <label for="m3uInput">أو ألصق نص M3U صغيراً هنا (يُستخدم فقط إذا لم تختر ملفاً):</label>
@@ -339,6 +351,10 @@
       </div>
 
       <div class="checks">
+        <label class="check-item">
+          <input type="checkbox" id="injectExpiry" checked />
+          إدراج تاريخ الانتهاء المستخرج تلقائياً في أول القائمة
+        </label>
         <label class="check-item">
           <input type="checkbox" id="excludeNoise" checked />
           استبعاد القنوات غير المرغوبة وقنوات US و CA
@@ -486,8 +502,44 @@
       return (bytes / (1024 * 1024)).toFixed(2) + " MB";
     }
 
-    function parseM3U(rawText) {
+    function formatDateYMD(dateObj) {
+      const y = dateObj.getUTCFullYear();
+      const m = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function extractExpiryFromText(rawText, fileName = "") {
+      const sample = (fileName + "\n" + rawText.slice(0, 12000));
+
+      // 1) تعليق أو وسم صريح أضافه السكربت أو السيرفر
+      const tagMatch = sample.match(/(?:EXP(?:IRY)?[_ -]?DATE|SUBSCRIPTION[_ -]?EXP(?:IRES)?|انتهاء(?:\s+الاشتراك)?)[\s:=_-]*([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}[/-][0-9]{2}[/-][0-9]{4}|[0-9]{10,13})/i);
+      if (tagMatch) {
+        const val = tagMatch[1];
+        if (/^[0-9]{10,13}$/.test(val)) {
+          const ms = val.length === 13 ? Number(val) : Number(val) * 1000;
+          const dt = new Date(ms);
+          if (dt.getUTCFullYear() >= 2024 && dt.getUTCFullYear() <= 2035) {
+            return formatDateYMD(dt);
+          }
+        }
+        if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(val)) return val;
+        const parts = val.split(/[/-]/);
+        if (parts.length === 3) {
+          return `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
+        }
+      }
+
+      // 2) تاريخ بصيغة YYYY-MM-DD داخل أول أسطر الملف/الاسم
+      const isoMatch = sample.match(/\b(202[5-9]|203[0-5])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\b/);
+      if (isoMatch) return isoMatch[0];
+
+      return "";
+    }
+
+    function parseM3U(rawText, fileName = "") {
       const normalized = rawText.charCodeAt(0) === 0xFEFF ? rawText.slice(1) : rawText;
+      const detectedExpiry = extractExpiryFromText(normalized, fileName);
       const lines = normalized.replace(/\r/g, "").split("\n");
       let header = "";
       const entries = [];
@@ -519,7 +571,18 @@
         throw new Error("الملف أو المحتوى فارغ أو غير صالح.");
       }
 
-      return { header, entries };
+      return { header, entries, detectedExpiry };
+    }
+
+    function updateExpiryBadge(expiry) {
+      const badge = document.getElementById("expBadge");
+      if (expiry) {
+        badge.style.display = "block";
+        badge.textContent = `تم اكتشاف تاريخ الانتهاء تلقائياً: ${expiry}`;
+      } else {
+        badge.style.display = "none";
+        badge.textContent = "";
+      }
     }
 
     document.getElementById("m3uFile").addEventListener("change", (e) => {
@@ -530,15 +593,17 @@
 
       metaEl.style.display = "block";
       metaEl.textContent = `جاري قراءة ${file.name} (${formatSize(file.size)})...`;
+      updateExpiryBadge("");
       setStatus(statusEl, "جاري تحليل الملف في الذاكرة...", "info");
 
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          parsedSource = parseM3U(reader.result);
+          parsedSource = parseM3U(reader.result, file.name);
           const baseName = file.name.replace(/\.[^.]+$/, "") + "_filtered.m3u";
           document.getElementById("gistFilename").value = baseName;
           metaEl.textContent = `الملف: ${file.name} | الحجم: ${formatSize(file.size)} | القنوات: ${parsedSource.entries.length}`;
+          updateExpiryBadge(parsedSource.detectedExpiry);
           setStatus(statusEl, `تم تحميل ${parsedSource.entries.length} قناة بنجاح. اختر وضع التصفية واضغط "تصفية القائمة الآن".`, "ok");
         } catch (err) {
           parsedSource = null;
@@ -587,15 +652,17 @@
           if (!pasted) {
             throw new Error("اختر ملف M3U أولاً أو ألصق محتوى M3U صغيراً.");
           }
-          sourceData = parseM3U(pasted);
+          sourceData = parseM3U(pasted, "");
+          updateExpiryBadge(sourceData.detectedExpiry);
         }
 
-        const { header, entries } = sourceData;
+        const { header, entries, detectedExpiry } = sourceData;
         if (!entries.length) {
           throw new Error("لم يتم العثور على قنوات داخل القائمة.");
         }
 
         const mode = document.getElementById("filterMode").value;
+        const injectExpiry = document.getElementById("injectExpiry").checked;
         const excludeNoise = document.getElementById("excludeNoise").checked;
         const dedupeUrls = document.getElementById("dedupeUrls").checked;
         const customRaw = document.getElementById("customKeywords").value.trim();
@@ -657,6 +724,12 @@
         }
 
         const outLines = [header];
+        if (injectExpiry && detectedExpiry) {
+          outLines.push(`#EXT-EXPIRY:${detectedExpiry}`);
+          outLines.push(`#EXTINF:-1 group-title="معلومات الاشتراك",⏳ انتهاء الاشتراك: ${detectedExpiry}`);
+          outLines.push(kept[0].url);
+        }
+
         for (let i = 0; i < kept.length; i++) {
           outLines.push(kept[i].info, kept[i].url);
         }
@@ -679,7 +752,8 @@
 
         document.getElementById("resultCard").style.display = "block";
         document.getElementById("gistCard").style.display = "block";
-        setStatus(statusEl, `تمت التصفية بنجاح: تم الاحتفاظ بـ ${kept.length} قناة من أصل ${entries.length}.`, "ok");
+        const expMsg = (injectExpiry && detectedExpiry) ? ` | التاريخ المدمج: ${detectedExpiry}` : "";
+        setStatus(statusEl, `تمت التصفية بنجاح: تم الاحتفاظ بـ ${kept.length} قناة من أصل ${entries.length}${expMsg}.`, "ok");
       } catch (err) {
         setStatus(statusEl, err.message, "err");
       }
