@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Smart Channels" />
-  <title>SMART CHANNELS PRO — فلتر M3U ورفع Gist</title>
+  <title>SMART CHANNELS PRO — اشتراكاتي الثلاث</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -43,7 +43,7 @@
       border: 1px solid #0e7490;
       border-radius: 16px;
       padding: 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       text-align: center;
     }
 
@@ -57,6 +57,30 @@
       margin: 0;
       font-size: 0.9rem;
       color: #cbd5e1;
+    }
+
+    .profiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .profile-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .profile-btn.active {
+      background: rgba(6, 182, 212, 0.18);
+      border-color: var(--primary);
+      color: #67e8f9;
     }
 
     .card {
@@ -102,7 +126,7 @@
     }
 
     textarea {
-      min-height: 86px;
+      min-height: 78px;
       resize: vertical;
       direction: ltr;
       text-align: left;
@@ -134,17 +158,6 @@
       border: 1px solid #1e293b;
       font-size: 0.85rem;
       color: #bae6fd;
-    }
-
-    .exp-badge {
-      display: none;
-      margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid #059669;
-      color: #6ee7b7;
-      font-size: 0.86rem;
     }
 
     .row {
@@ -312,20 +325,35 @@
   <div class="container">
     <div class="header">
       <h1>SMART CHANNELS PRO</h1>
-      <p>فلترة سريعة لقوائم M3U محلياً + تصدير ورفع مباشر إلى GitHub Gist</p>
+      <p>إدارة وتصفية اشتراكاتك الثلاث محلياً + رفع/تحديث GitHub Gist</p>
+    </div>
+
+    <div class="profiles">
+      <button type="button" class="profile-btn active" data-slot="1">اشتراك 1</button>
+      <button type="button" class="profile-btn" data-slot="2">اشتراك 2</button>
+      <button type="button" class="profile-btn" data-slot="3">اشتراك 3</button>
     </div>
 
     <!-- 1. مصدر القائمة -->
     <div class="card">
-      <div class="card-title">1) اختيار ملف M3U أو لصق محتوى صغير</div>
+      <div class="card-title">1) اختيار ملف M3U أو رابط مباشر</div>
       <div class="file-box">
-        <label for="m3uFile">اختر ملف M3U مباشرة من تطبيق الملفات (بدون حشو مربع النص)</label>
+        <label for="m3uFile">اختر ملف M3U مباشرة من تطبيق الملفات (الأسرع والأضمن)</label>
         <input type="file" id="m3uFile" accept=".m3u,.m3u8,text/plain" />
         <div class="file-meta" id="fileMeta"></div>
-        <div class="exp-badge" id="expBadge"></div>
       </div>
 
-      <label for="m3uInput">أو ألصق نص M3U صغيراً هنا (يُستخدم فقط إذا لم تختر ملفاً):</label>
+      <div class="row" style="margin-bottom:10px;">
+        <div>
+          <label for="m3uUrl">رابط M3U مباشر (اختياري — قد يمنعه CORS)</label>
+          <input type="text" id="m3uUrl" placeholder="https://..." dir="ltr" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="button" class="btn btn-secondary" id="fetchUrlBtn" style="margin-top:0;">جلب الرابط</button>
+        </div>
+      </div>
+
+      <label for="m3uInput">أو ألصق نص M3U صغيراً هنا:</label>
       <textarea id="m3uInput" placeholder="#EXTM3U&#10;#EXTINF:-1,beIN SPORTS 1&#10;http://..."></textarea>
     </div>
 
@@ -345,16 +373,12 @@
           </select>
         </div>
         <div>
-          <label for="customKeywords">كلمات إضافية أو مخصصة (مفصولة بفاصلة)</label>
+          <label for="customKeywords">كلمات إضافية لهذا الاشتراك (مفصولة بفاصلة)</label>
           <input type="text" id="customKeywords" placeholder="مثال: bein, ssc, thmanyah, stc, shahid" />
         </div>
       </div>
 
       <div class="checks">
-        <label class="check-item">
-          <input type="checkbox" id="injectExpiry" checked />
-          إدراج تاريخ الانتهاء المستخرج تلقائياً في أول القائمة
-        </label>
         <label class="check-item">
           <input type="checkbox" id="excludeNoise" checked />
           استبعاد القنوات غير المرغوبة وقنوات US و CA
@@ -389,27 +413,33 @@
 
     <!-- 4. الرفع إلى GitHub Gist -->
     <div class="card" id="gistCard" style="display:none;">
-      <div class="card-title">4) الرفع إلى GitHub Gist واستخراج رابط Raw</div>
+      <div class="card-title">4) الرفع / التحديث إلى GitHub Gist</div>
       <div class="row">
         <div>
           <label for="gistFilename">اسم الملف في Gist</label>
-          <input type="text" id="gistFilename" value="filtered_channels.m3u" />
+          <input type="text" id="gistFilename" value="sub1_sports.m3u" />
         </div>
         <div>
-          <label for="gistVisibility">الخصوصية</label>
+          <label for="gistId">Gist ID (اختياري — لتحديث نفس الرابط)</label>
+          <input type="text" id="gistId" placeholder="اتركه فارغاً لإنشاء Gist جديد" dir="ltr" />
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <div>
+          <label for="gistVisibility">الخصوصية (عند الإنشاء الجديد)</label>
           <select id="gistVisibility">
             <option value="false" selected>خاص (Secret Gist — موصى به)</option>
             <option value="true">عام (Public Gist)</option>
           </select>
         </div>
+        <div>
+          <label for="ghToken">GitHub Token (بصلاحية gist — لا يُحفظ)</label>
+          <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+        </div>
       </div>
 
-      <div style="margin-top:10px;">
-        <label for="ghToken">GitHub Personal Access Token (بصلاحية gist فقط — لا يتم حفظه)</label>
-        <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
-      </div>
-
-      <button class="btn btn-success" id="uploadGistBtn">رفع إلى GitHub Gist واستخراج رابط Raw</button>
+      <button class="btn btn-success" id="uploadGistBtn">رفع / تحديث GitHub Gist واستخراج رابط Raw</button>
       <div id="gistStatus" class="status"></div>
 
       <div class="raw-box" id="rawBox">
@@ -487,9 +517,72 @@
       /\bCA\b/i, /\bCAN\b/i, /CANADA/i, /\[CA\]/i, /\(CA\)/i, /CA\s*[-:|/]/i, /[-:|/]\s*CA\b/i
     ];
 
+    const STORAGE_KEY = "smart_channels_profiles_v1";
+    const DEFAULT_PROFILES = {
+      1: { filename: "sub1_sports.m3u", gistId: "", mode: "5", keywords: "", url: "" },
+      2: { filename: "sub2_sports.m3u", gistId: "", mode: "5", keywords: "", url: "" },
+      3: { filename: "sub3_sports.m3u", gistId: "", mode: "5", keywords: "", url: "" }
+    };
+
+    let activeSlot = 1;
+    let profiles = loadProfiles();
     let parsedSource = null;
     let filteredM3uOutput = "";
     let latestRawUrl = "";
+
+    function loadProfiles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_PROFILES);
+        const parsed = JSON.parse(raw);
+        return {
+          1: { ...DEFAULT_PROFILES[1], ...(parsed[1] || {}) },
+          2: { ...DEFAULT_PROFILES[2], ...(parsed[2] || {}) },
+          3: { ...DEFAULT_PROFILES[3], ...(parsed[3] || {}) }
+        };
+      } catch {
+        return structuredClone(DEFAULT_PROFILES);
+      }
+    }
+
+    function saveCurrentProfile() {
+      profiles[activeSlot] = {
+        filename: document.getElementById("gistFilename").value.trim() || `sub${activeSlot}_sports.m3u`,
+        gistId: document.getElementById("gistId").value.trim(),
+        mode: document.getElementById("filterMode").value,
+        keywords: document.getElementById("customKeywords").value.trim(),
+        url: document.getElementById("m3uUrl").value.trim()
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+      } catch {}
+    }
+
+    function applyProfile(slot) {
+      activeSlot = slot;
+      document.querySelectorAll(".profile-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.slot) === slot);
+      });
+      const p = profiles[slot] || DEFAULT_PROFILES[slot];
+      document.getElementById("gistFilename").value = p.filename;
+      document.getElementById("gistId").value = p.gistId;
+      document.getElementById("filterMode").value = p.mode;
+      document.getElementById("customKeywords").value = p.keywords;
+      document.getElementById("m3uUrl").value = p.url;
+    }
+
+    document.querySelectorAll(".profile-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        saveCurrentProfile();
+        applyProfile(Number(btn.dataset.slot));
+      });
+    });
+
+    ["gistFilename", "gistId", "filterMode", "customKeywords", "m3uUrl"].forEach(id => {
+      document.getElementById(id).addEventListener("change", saveCurrentProfile);
+    });
+
+    applyProfile(1);
 
     function setStatus(el, msg, type) {
       el.className = "status " + type;
@@ -502,44 +595,8 @@
       return (bytes / (1024 * 1024)).toFixed(2) + " MB";
     }
 
-    function formatDateYMD(dateObj) {
-      const y = dateObj.getUTCFullYear();
-      const m = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getUTCDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
-    function extractExpiryFromText(rawText, fileName = "") {
-      const sample = (fileName + "\n" + rawText.slice(0, 12000));
-
-      // 1) تعليق أو وسم صريح أضافه السكربت أو السيرفر
-      const tagMatch = sample.match(/(?:EXP(?:IRY)?[_ -]?DATE|SUBSCRIPTION[_ -]?EXP(?:IRES)?|انتهاء(?:\s+الاشتراك)?)[\s:=_-]*([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}[/-][0-9]{2}[/-][0-9]{4}|[0-9]{10,13})/i);
-      if (tagMatch) {
-        const val = tagMatch[1];
-        if (/^[0-9]{10,13}$/.test(val)) {
-          const ms = val.length === 13 ? Number(val) : Number(val) * 1000;
-          const dt = new Date(ms);
-          if (dt.getUTCFullYear() >= 2024 && dt.getUTCFullYear() <= 2035) {
-            return formatDateYMD(dt);
-          }
-        }
-        if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(val)) return val;
-        const parts = val.split(/[/-]/);
-        if (parts.length === 3) {
-          return `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
-        }
-      }
-
-      // 2) تاريخ بصيغة YYYY-MM-DD داخل أول أسطر الملف/الاسم
-      const isoMatch = sample.match(/\b(202[5-9]|203[0-5])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\b/);
-      if (isoMatch) return isoMatch[0];
-
-      return "";
-    }
-
-    function parseM3U(rawText, fileName = "") {
+    function parseM3U(rawText) {
       const normalized = rawText.charCodeAt(0) === 0xFEFF ? rawText.slice(1) : rawText;
-      const detectedExpiry = extractExpiryFromText(normalized, fileName);
       const lines = normalized.replace(/\r/g, "").split("\n");
       let header = "";
       const entries = [];
@@ -571,18 +628,7 @@
         throw new Error("الملف أو المحتوى فارغ أو غير صالح.");
       }
 
-      return { header, entries, detectedExpiry };
-    }
-
-    function updateExpiryBadge(expiry) {
-      const badge = document.getElementById("expBadge");
-      if (expiry) {
-        badge.style.display = "block";
-        badge.textContent = `تم اكتشاف تاريخ الانتهاء تلقائياً: ${expiry}`;
-      } else {
-        badge.style.display = "none";
-        badge.textContent = "";
-      }
+      return { header, entries };
     }
 
     document.getElementById("m3uFile").addEventListener("change", (e) => {
@@ -593,18 +639,14 @@
 
       metaEl.style.display = "block";
       metaEl.textContent = `جاري قراءة ${file.name} (${formatSize(file.size)})...`;
-      updateExpiryBadge("");
       setStatus(statusEl, "جاري تحليل الملف في الذاكرة...", "info");
 
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          parsedSource = parseM3U(reader.result, file.name);
-          const baseName = file.name.replace(/\.[^.]+$/, "") + "_filtered.m3u";
-          document.getElementById("gistFilename").value = baseName;
+          parsedSource = parseM3U(reader.result);
           metaEl.textContent = `الملف: ${file.name} | الحجم: ${formatSize(file.size)} | القنوات: ${parsedSource.entries.length}`;
-          updateExpiryBadge(parsedSource.detectedExpiry);
-          setStatus(statusEl, `تم تحميل ${parsedSource.entries.length} قناة بنجاح. اختر وضع التصفية واضغط "تصفية القائمة الآن".`, "ok");
+          setStatus(statusEl, `تم تحميل ${parsedSource.entries.length} قناة بنجاح.`, "ok");
         } catch (err) {
           parsedSource = null;
           metaEl.textContent = `تعذر تحليل الملف: ${err.message}`;
@@ -616,6 +658,29 @@
         setStatus(statusEl, "تعذر قراءة الملف من الجهاز.", "err");
       };
       reader.readAsText(file, "utf-8");
+    });
+
+    document.getElementById("fetchUrlBtn").addEventListener("click", async () => {
+      const url = document.getElementById("m3uUrl").value.trim();
+      const statusEl = document.getElementById("filterStatus");
+      const metaEl = document.getElementById("fileMeta");
+      if (!url) {
+        setStatus(statusEl, "أدخل رابط M3U أولاً.", "err");
+        return;
+      }
+      saveCurrentProfile();
+      setStatus(statusEl, "جاري جلب الرابط...", "info");
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = await res.text();
+        parsedSource = parseM3U(text);
+        metaEl.style.display = "block";
+        metaEl.textContent = `المصدر: رابط مباشر | القنوات: ${parsedSource.entries.length}`;
+        setStatus(statusEl, `تم جلب ${parsedSource.entries.length} قناة بنجاح.`, "ok");
+      } catch (err) {
+        setStatus(statusEl, "تعذر جلب الرابط مباشرة (غالباً CORS/حماية سيرفر). استخدم ملف M3U المحلي.", "err");
+      }
     });
 
     function includesAnyFromSet(textLower, termSet) {
@@ -645,24 +710,23 @@
 
     document.getElementById("runFilterBtn").addEventListener("click", () => {
       const statusEl = document.getElementById("filterStatus");
+      saveCurrentProfile();
       try {
         let sourceData = parsedSource;
         if (!sourceData) {
           const pasted = document.getElementById("m3uInput").value.trim();
           if (!pasted) {
-            throw new Error("اختر ملف M3U أولاً أو ألصق محتوى M3U صغيراً.");
+            throw new Error("اختر ملف M3U أولاً أو اجلب رابطاً أو ألصق محتوى M3U صغيراً.");
           }
-          sourceData = parseM3U(pasted, "");
-          updateExpiryBadge(sourceData.detectedExpiry);
+          sourceData = parseM3U(pasted);
         }
 
-        const { header, entries, detectedExpiry } = sourceData;
+        const { header, entries } = sourceData;
         if (!entries.length) {
           throw new Error("لم يتم العثور على قنوات داخل القائمة.");
         }
 
         const mode = document.getElementById("filterMode").value;
-        const injectExpiry = document.getElementById("injectExpiry").checked;
         const excludeNoise = document.getElementById("excludeNoise").checked;
         const dedupeUrls = document.getElementById("dedupeUrls").checked;
         const customRaw = document.getElementById("customKeywords").value.trim();
@@ -724,12 +788,6 @@
         }
 
         const outLines = [header];
-        if (injectExpiry && detectedExpiry) {
-          outLines.push(`#EXT-EXPIRY:${detectedExpiry}`);
-          outLines.push(`#EXTINF:-1 group-title="معلومات الاشتراك",⏳ انتهاء الاشتراك: ${detectedExpiry}`);
-          outLines.push(kept[0].url);
-        }
-
         for (let i = 0; i < kept.length; i++) {
           outLines.push(kept[i].info, kept[i].url);
         }
@@ -752,8 +810,7 @@
 
         document.getElementById("resultCard").style.display = "block";
         document.getElementById("gistCard").style.display = "block";
-        const expMsg = (injectExpiry && detectedExpiry) ? ` | التاريخ المدمج: ${detectedExpiry}` : "";
-        setStatus(statusEl, `تمت التصفية بنجاح: تم الاحتفاظ بـ ${kept.length} قناة من أصل ${entries.length}${expMsg}.`, "ok");
+        setStatus(statusEl, `اشتراك ${activeSlot}: تم الاحتفاظ بـ ${kept.length} قناة من أصل ${entries.length}.`, "ok");
       } catch (err) {
         setStatus(statusEl, err.message, "err");
       }
@@ -761,7 +818,7 @@
 
     document.getElementById("downloadBtn").addEventListener("click", () => {
       if (!filteredM3uOutput) return;
-      const filename = (document.getElementById("gistFilename").value.trim() || "filtered_channels.m3u");
+      const filename = (document.getElementById("gistFilename").value.trim() || `sub${activeSlot}_sports.m3u`);
       const blob = new Blob([filteredM3uOutput], { type: "audio/x-mpegurl;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -795,27 +852,35 @@
         return;
       }
 
-      let filename = document.getElementById("gistFilename").value.trim() || "filtered_channels.m3u";
+      let filename = document.getElementById("gistFilename").value.trim() || `sub${activeSlot}_sports.m3u`;
       if (!filename.endsWith(".m3u")) filename += ".m3u";
+      const gistId = document.getElementById("gistId").value.trim();
       const isPublic = document.getElementById("gistVisibility").value === "true";
 
-      setStatus(statusEl, "جاري رفع القائمة إلى GitHub Gist...", "info");
+      const endpoint = gistId
+        ? `https://api.github.com/gists/${encodeURIComponent(gistId)}`
+        : "https://api.github.com/gists";
+      const method = gistId ? "PATCH" : "POST";
+
+      setStatus(statusEl, gistId ? "جاري تحديث Gist..." : "جاري إنشاء Gist جديد...", "info");
       try {
-        const res = await fetch("https://api.github.com/gists", {
-          method: "POST",
+        const payload = gistId
+          ? { files: { [filename]: { content: filteredM3uOutput } } }
+          : {
+              description: `Smart Channels Pro - Subscription ${activeSlot}`,
+              public: isPublic,
+              files: { [filename]: { content: filteredM3uOutput } }
+            };
+
+        const res = await fetch(endpoint, {
+          method,
           headers: {
             "Authorization": "Bearer " + token,
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({
-            description: "Smart Channels Pro Filtered Playlist",
-            public: isPublic,
-            files: {
-              [filename]: { content: filteredM3uOutput }
-            }
-          })
+          body: JSON.stringify(payload)
         });
 
         const data = await res.json();
@@ -823,17 +888,22 @@
           throw new Error(data.message || ("HTTP " + res.status));
         }
 
+        if (!gistId && data.id) {
+          document.getElementById("gistId").value = data.id;
+          saveCurrentProfile();
+        }
+
         const filesObj = data.files || {};
         const fileEntry = filesObj[filename] || Object.values(filesObj)[0] || {};
         latestRawUrl = fileEntry.raw_url || "";
 
-        setStatus(statusEl, "تم الرفع إلى GitHub Gist بنجاح.", "ok");
+        setStatus(statusEl, gistId ? "تم تحديث Gist بنجاح." : "تم إنشاء Gist وحفظ معرّفه للاشتراك.", "ok");
         if (latestRawUrl) {
           document.getElementById("rawUrlText").textContent = latestRawUrl;
           rawBox.style.display = "block";
         }
       } catch (err) {
-        setStatus(statusEl, "فشل الرفع إلى Gist: " + err.message, "err");
+        setStatus(statusEl, "فشل العملية: " + err.message, "err");
       }
     });
 
